@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -100,12 +100,12 @@ func (w *Filesystem_ID_Wallet) Save(id *MTLS_ID) error {
 // and the trust chain on disk, in the CLI layout: service-id/<name>.p12|.password|.cer|.key
 // and service-id/identity-plus-root-ca.cer.
 //
-// The service name is configured in identity + and arrives with the issued ID, so it is not
+// The service name is configured in Identity Plus and arrives with the issued ID, so it is not
 // needed up front: Save uses the issued name, Load finds the stored one.
 type Filesystem_Service_ID_Wallet struct {
 	folder string
 
-	mu   sync.Mutex // guards name, which comes from identity + with the issued ID
+	mu   sync.Mutex // guards name, which comes from Identity Plus with the issued ID
 	name string
 }
 
@@ -118,7 +118,7 @@ func New_Filesystem_Service_ID_Wallet(service_id_directory string) (*Filesystem_
 	return &Filesystem_Service_ID_Wallet{folder: service_id_directory}, nil
 }
 
-// Name returns the service name as configured in identity +; "" until an ID has been
+// Name returns the service name as configured in Identity Plus; "" until an ID has been
 // loaded or saved.
 func (w *Filesystem_Service_ID_Wallet) Name() string {
 	w.mu.Lock()
@@ -135,7 +135,7 @@ func (w *Filesystem_Service_ID_Wallet) Trust_chain_path() string {
 }
 
 // Load finds the newest <name>.p12 in the folder and loads it, taking its name. Newest,
-// because a service renamed in identity + leaves the previous files behind (the library
+// because a service renamed in Identity Plus leaves the previous files behind (the library
 // never deletes). Returns nil if there is none.
 func (w *Filesystem_Service_ID_Wallet) Load() (*MTLS_ID, error) {
 	stored, err := newest_bundle_name(w.folder)
@@ -347,7 +347,7 @@ func file_path(folder string, name string, extension string) string {
 }
 
 // check_file_name rejects names that cannot be used as a file name in the wallet folder,
-// such as names with path separators: names come from configuration or from identity +,
+// such as names with path separators: names come from configuration or from Identity Plus,
 // and must never point outside the folder.
 func check_file_name(name string) error {
 	if strings.TrimSpace(name) == "" {

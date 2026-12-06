@@ -2,12 +2,12 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
 
-// Command journey runs the library against a live identity + broker, step by step, like
+// Command journey runs the library against a live Identity Plus broker, step by step, like
 // libj's Identity_Journey: enrollment (with a token, or interactively), agent calls and ID
 // rotation, then automatic rotation every minute until Enter is pressed.
 //
@@ -28,10 +28,10 @@
 //	-validate  a client certificate serial number (decimal, or 0x hex): runs the service side, as
 //	           libj's journey does: trust chain, service ID update and renewal, validation and
 //	           caching, binding and unbinding a fake local account, serialization, an intent.
-//	           Needs a service agent: identity + only answers these calls from agents of a service.
+//	           Needs a service agent: Identity Plus only answers these calls from agents of a service.
 //	           Renews the service ID in <dir>/service-id.
 //	-dark    draw the QR code for a dark terminal background
-//	-debug   log every call to identity + (method and URL only)
+//	-debug   log every call to Identity Plus (method and URL only)
 //
 // A failing step is reported and does not stop the run.
 package main
@@ -67,7 +67,7 @@ func main() {
 	trust := flag.String("trust", "", "extra PEM files to trust, comma separated")
 	validate := flag.String("validate", "", "client certificate serial number to validate (decimal or 0x hex)")
 	dark := flag.Bool("dark", false, "draw the QR code for a dark terminal")
-	debug := flag.Bool("debug", false, "log every call to identity +")
+	debug := flag.Bool("debug", false, "log every call to Identity Plus")
 	flag.Parse()
 
 	if *dir == "" {
@@ -136,7 +136,7 @@ const fake_account = "xyz-fake-self-account-for-testing"
 
 // perimeter_journey runs the service side, as libj's journey does: the service ID and trust
 // chain, validation and caching, binding a fake local account, serialization, and an intent.
-// Needs a service agent: identity + only answers these calls from agents of a service.
+// Needs a service agent: Identity Plus only answers these calls from agents of a service.
 func perimeter_journey(ctx context.Context, agent *selfauthority.Selfauthority, dir string, target string) {
 	serial, ok := new(big.Int).SetString(strings.TrimSpace(target), 0) // base 0: decimal, or 0x for hex
 	if !ok {

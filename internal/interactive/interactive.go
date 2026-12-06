@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -34,7 +34,7 @@ type Terminal struct {
 }
 
 // Token starts a session, shows the QR code and runs it to an enrollment token. With an email
-// address, identity + sends a verification code there; without one, the person scans the QR
+// address, Identity Plus sends a verification code there; without one, the person scans the QR
 // code with a device that has an ID.
 func Token(ctx context.Context, agent *selfauthority.Selfauthority, email string, term *Terminal) (string, error) {
 	session, err := agent.Create_session(ctx)
@@ -45,7 +45,7 @@ func Token(ctx context.Context, agent *selfauthority.Selfauthority, email string
 	fmt.Fprintln(term.Out)
 	fmt.Fprint(term.Out, session.Qr_terminal(term.Dark))
 	fmt.Fprintln(term.Out, session.Authorization_url)
-	fmt.Fprintln(term.Out, "\nScan the QR code with the identity + app or a phone that has an ID, or open the URL in a browser that has one.")
+	fmt.Fprintln(term.Out, "\nScan the QR code with the Identity Plus app or a phone that has an ID, or open the URL in a browser that has one.")
 
 	fmt.Fprintln(term.Out, "solving the proof of work ...")
 	if session, err = agent.Authorize_session(ctx, session, email); err != nil {
@@ -72,9 +72,9 @@ func Continue(ctx context.Context, agent *selfauthority.Selfauthority, session *
 	}
 
 	if session.Status == selfauthority.Status_new_selfauthority {
-		fmt.Fprintln(term.Out, "There is no identity + account for this address yet: signing up.")
+		fmt.Fprintln(term.Out, "There is no Identity Plus account for this address yet: signing up.")
 		name := Ask(term, "Your name: ")
-		accepted := strings.EqualFold(Ask(term, "Do you accept the identity + terms of service? [y/N] "), "y")
+		accepted := strings.EqualFold(Ask(term, "Do you accept the Identity Plus terms of service? [y/N] "), "y")
 		if session, err = agent.Sign_up(ctx, session.Id, name, accepted); err != nil {
 			return "", err
 		}

@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -24,7 +24,7 @@ package selfauthority
 // Implementations must be safe for use by several goroutines.
 type MTLS_ID_Wallet interface {
 	// Name is the name the identity is issued under. Agents choose theirs: it is sent when
-	// enrolling, so it must be known up front. Services get theirs from identity +, with the
+	// enrolling, so it must be known up front. Services get theirs from Identity Plus, with the
 	// issued ID: it may be "" until an ID has been loaded or saved.
 	Name() string
 
@@ -32,7 +32,7 @@ type MTLS_ID_Wallet interface {
 	Load() (*MTLS_ID, error)
 
 	// Save stores the ID, replacing any previous one. It is called before the ID is used for
-	// the first time, so it must be durable when it returns: identity + revokes the previous
+	// the first time, so it must be durable when it returns: Identity Plus revokes the previous
 	// certificate as soon as the new one is used, and an ID lost after that point cannot be
 	// recovered. If Save returns an error, the previous ID stays in use.
 	Save(id *MTLS_ID) error
@@ -46,7 +46,7 @@ type MTLS_ID_Wallet interface {
 // service ID is issued through an agent of the service; rotate it from a single agent, so
 // that rotations do not replace each other.
 //
-// The service name (Name) is configured in identity + and arrives with the issued ID.
+// The service name (Name) is configured in Identity Plus and arrives with the issued ID.
 type MTLS_Service_ID_Wallet interface {
 	MTLS_ID_Wallet
 

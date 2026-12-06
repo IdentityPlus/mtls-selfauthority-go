@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-// http_timeout bounds every call to identity +, as in libj.
+// http_timeout bounds every call to Identity Plus, as in libj.
 const http_timeout = 40 * time.Second
 
 // max_response_size caps how much of a response body is read.
@@ -44,7 +44,7 @@ func (r *HTTP_Response) Is_success() bool {
 
 // new_http_client returns a client and its transport on the given TLS configuration: the
 // standard transport settings (proxy from the environment, connection pooling, HTTP/2), the
-// 40 second timeout, and redirects never followed. identity + uses 302 as a status in a few
+// 40 second timeout, and redirects never followed. Identity Plus uses 302 as a status in a few
 // places, and libj's client does not follow redirects either.
 func new_http_client(tls_config *tls.Config) (*http.Client, *http.Transport) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
@@ -85,7 +85,7 @@ func send(ctx context.Context, client *http.Client, method string, target string
 		request.Header.Set("Content-Type", "application/json")
 	}
 
-	slog.Debug("identity + call", "method", method, "url", target)
+	slog.Debug("Identity Plus call", "method", method, "url", target)
 
 	response, err := client.Do(request)
 	if err != nil {

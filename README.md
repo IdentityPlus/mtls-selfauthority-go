@@ -1,6 +1,6 @@
 # mtls-selfauthority-go
 
-The Go library and command line interface for [identity +](https://identity.plus). **Version 3**, connecting to the identity + **REST API v2**.
+The Go library and command line interface for [Identity Plus](https://identity.plus). **Version 3**, connecting to the Identity Plus **REST API v2**.
 
 - **Selfauthority (the agent):** gives a Go workload an identity of its own: enrollment (with a token, or interactively), renewal, automatic rotation, and mTLS connections that present the current ID, before and after rotations.
 - **Perimeter (the service side):** finds out who a service's clients are: identity profiles with caching, background refresh and outage fallback; intents; binding local accounts; the service ID and the trust chain.
@@ -21,7 +21,7 @@ No dependencies outside Go's standard library. Go 1.22 or later. [BSD-3-Clause-C
 | **3** (this one) | [mtls-selfauthority-go](https://github.com/IdentityPlus/mtls-selfauthority-go) | **v2** | BSD-3-Clause-Clear |
 | 1, 2 (retired) | [mtls-self-authority](https://github.com/IdentityPlus/mtls-self-authority) | v1 | AGPL-3.0 |
 
-Version 3 is a rewrite, not an upgrade of the old code: it replaces mtls-self-authority and the identity + code inside mtls-gateway. The old CLI commands and `mtls-id.yaml` files still work.
+Version 3 is a rewrite, not an upgrade of the old code: it replaces mtls-self-authority and the Identity Plus code inside mtls-gateway. The old CLI commands and `mtls-id.yaml` files still work.
 
 In code, `selfauthority.Version` is the library version and `selfauthority.Api_version` the REST API version it connects to; `selfauthority version` prints both. The Go module path carries the major version, as Go requires from v2 on: `github.com/IdentityPlus/mtls-selfauthority-go/v3`. Until the API is final, releases are tagged as pre-releases (`v3.0.0-beta.1`, `v3.0.0-beta.2`, ...) and may still change; `v3.0.0` marks the stable API, after which v3 stays backward compatible.
 
@@ -32,7 +32,7 @@ Go infers structure from names and folders rather than declarations. The few rul
 | What you see | What it means |
 |---|---|
 | `*.go` at the root | the library: one package, `selfauthority` |
-| `*_test.go` | tests. Never compiled into a program that imports the library. `fake_broker_test.go` is the shared test infrastructure (a fake identity + broker); the others hold only tests |
+| `*_test.go` | tests. Never compiled into a program that imports the library. `fake_broker_test.go` is the shared test infrastructure (a fake Identity Plus broker); the others hold only tests |
 | `cmd/selfauthority/` | the CLI (`package main`, a program, not importable) |
 | `internal/` | code shared by this repository's programs only: Go refuses to let other modules import it. `internal/interactive` drives the interactive enrollment in a terminal; `internal/journey` runs the library against a live broker |
 | `Capitalized_names` | exported (public). `lowercase_names` are private to the package. There are no `public`/`private` keywords: the first letter decides |
@@ -66,7 +66,7 @@ if err != nil {
 }
 defer agent.Close()
 
-// Rotation: identity + decides when a renewal is due; checking hourly is cheap.
+// Rotation: Identity Plus decides when a renewal is due; checking hourly is cheap.
 agent.Enable_autorotation(time.Hour)
 
 // Any HTTP call with the agent ID as client certificate. The client follows rotations.
@@ -79,7 +79,7 @@ tls_config := agent.Mtls_tls_config()
 
 Each agent has its own name, unique within its service (`worker-1`, `worker-2`, ...). Agents sharing a name replace each other's IDs.
 
-A new ID is always saved to the wallet before it is used: identity + revokes the previous certificate once the new one is used, so an ID lost after that point cannot be recovered. The library never revokes its own agent ID; cleaning up agents is the orchestrator's job.
+A new ID is always saved to the wallet before it is used: Identity Plus revokes the previous certificate once the new one is used, so an ID lost after that point cannot be recovered. The library never revokes its own agent ID; cleaning up agents is the orchestrator's job.
 
 ### Rotation listeners
 
@@ -100,7 +100,7 @@ Listeners are called for every rotation check, scheduled or manual, after the ro
 
 ### A service: validating clients
 
-One Perimeter per service, on that service's own agent: identity + answers in the context of the service asking, so a client's local account and roles are per service.
+One Perimeter per service, on that service's own agent: Identity Plus answers in the context of the service asking, so a client's local account and roles are per service.
 
 ```go
 service_wallet, _ := selfauthority.Service_wallet("/var/lib/my-service/identity")
@@ -132,10 +132,10 @@ http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 |---|---|---|
 | hot | younger than the risk window (5 min), or a final outcome (revoked, expired, unknown...), and not invalidated | from the cache |
 | warm | privileged (a local account, organization or role) and younger than the async window (2 h) | from the cache, refreshed in the background, once across workers |
-| otherwise | | fetched from identity + |
+| otherwise | | fetched from Identity Plus |
 | outage | no response or a 5xx from the broker | a privileged, non-invalidated profile is served until retention (48 h); otherwise an error |
 
-Any other failure is an error: refuse the client. `ER_` outcomes are returned as profiles, never cached. `Invalidate(ctx, serial)` and `Invalidate_all(ctx)` force the next validation to ask identity + again, on every worker sharing the store.
+Any other failure is an error: refuse the client. `ER_` outcomes are returned as profiles, never cached. `Invalidate(ctx, serial)` and `Invalidate_all(ctx)` force the next validation to ask Identity Plus again, on every worker sharing the store.
 
 The windows are configurable: `selfauthority.Cache_Windows{Risk_window: time.Minute}`; zero fields take the defaults.
 
@@ -143,7 +143,7 @@ Also on the Perimeter: `Bind` and `Unbind` (local accounts), `Create_intent` and
 
 ### Errors
 
-Calls to identity + return errors that are, or wrap, `*selfauthority.Selfauthority_Error`:
+Calls to Identity Plus return errors that are, or wrap, `*selfauthority.Selfauthority_Error`:
 
 ```go
 var se *selfauthority.Selfauthority_Error
@@ -219,13 +219,70 @@ If the store fails, validation still works: a failed read is a cache miss (the b
 
 ## The command line interface
 
+`selfauthority` does from a terminal or a script what the library does from code: enrollment, renewal, service IDs, trust chains, and a daemon that keeps IDs rotated.
+
+### Installing
+
+Prebuilt binaries for every supported platform are in `bin/<architecture>/<os>/`, for example `bin/x86_64/linux/selfauthority`. They are pure Go: each runs on any distribution and version of its operating system, with nothing to install. Check a binary with `cd bin && sha256sum -c SHA256SUMS --ignore-missing`.
+
+To build it yourself:
+
 ```
-sh build.sh                        # static binary in bin/<architecture>/<os>/, for example bin/x86_64/linux/; GOOS=... GOARCH=... to cross-compile
+sh build.sh          # this platform, into bin/<architecture>/<os>/; GOOS=... GOARCH=... to cross-compile
+sh build-all.sh      # every supported platform (Linux, Windows and macOS, on x86_64 and ARM), plus bin/SHA256SUMS
 ```
 
-`sh build-all.sh` builds every supported platform (Linux, Windows and macOS, on x86_64 and ARM) into `bin/`, with `bin/SHA256SUMS`; check a downloaded binary with `cd bin && sha256sum -c SHA256SUMS --ignore-missing`. The binaries are pure Go: each runs on any distribution and version of its operating system, with nothing to install.
+Or with Go: `go install github.com/IdentityPlus/mtls-selfauthority-go/v3/cmd/selfauthority@latest`.
 
-Or: `go install github.com/IdentityPlus/mtls-selfauthority-go/v3/cmd/selfauthority@latest`.
+### Usage
+
+```
+selfauthority [flags] command [arguments]
+```
+
+Flags (they override `mtls-id.yaml`):
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `-c file` | configuration file | `./mtls-id.yaml`, if present |
+| `-f directory` | identity directory, where the IDs are kept | working directory |
+| `-d name` | agent (device) name | host name |
+| `-s broker` | identity broker | `identity.plus` |
+| `-t file` | additional trusted CA for the broker's servers, PEM; repeatable | system trust store |
+| `-v` | verbose: the configuration, and every call to Identity Plus (method and URL only) | off |
+| `-dark` | draw QR codes for a dark terminal background | off |
+| `-h` | help | |
+
+Commands:
+
+| Command | What it does |
+|---|---|
+| **Enrollment** | |
+| `enroll [token]` | enroll this agent with an autoprovisioning token; without one, interactively |
+| `start [email]` | enroll interactively: scan the QR code, or verify the email address |
+| `verify-email session code` | complete an email verification and enroll |
+| `assist service-domain` | create an autoprovisioning token for a service this agent manages (synonym: `assist-enroll`) |
+| **Agent ID** | |
+| `renew` | renew the agent ID now |
+| `update` | renew the agent ID if Identity Plus considers it due |
+| **Service ID** | |
+| `service-identity issue\|renew\|update [domain]` | issue or renew a service ID (`update`: only if due). Without a domain: the agent's own service (a service agent), kept in `<identity directory>/service-id`. With a domain: a service the agent's identity manages, kept with its trust chain in `<identity directory>/<domain>/service-id`, the service's own identity directory (the gateway's layout); enroll a service agent there to rotate it from then on |
+| `service-identity revoke [domain]` | revoke the service ID of this or a managed service |
+| `issue-service-identity`, `renew-service-identity`, `update-service-identity [domain]` | synonyms (`update-service` is also accepted) |
+| `get-trust-chain [domain]` | download and save the authorities that issue client IDs, in the `service-id` folder of the agent's own service, or of a managed one |
+| **Other agents** | |
+| `list-agents` | list the agents of this selfauthority (synonym: `list-devices`) |
+| `revoke name`, `lock name`, `clear name` | revoke, lock or clear another agent |
+| **Information and raw calls** | |
+| `connection-type` | how Identity Plus sees this connection |
+| `ui-details service-domain` | what Identity Plus shows about a service |
+| `get url` | GET with the agent ID as client certificate |
+| `post url body` | POST with the agent ID as client certificate |
+| **Daemon** | |
+| `daemon [options]` | keep the IDs rotated until stopped; see [The daemon](#the-daemon) |
+| `version`, `help` | |
+
+Examples:
 
 ```
 selfauthority -s identity.plus -d worker-1 enroll <token>        # or without a token: interactively
@@ -235,10 +292,13 @@ selfauthority service-identity update                            # the service I
 selfauthority -f <dir> service-identity issue a.example.com      # the service ID of a service you manage
 selfauthority get-trust-chain
 selfauthority -v list-agents
-selfauthority help                                               # everything else
 ```
 
-Configuration comes from the defaults, then `mtls-id.yaml` (in the working directory, or `-c file`), then the flags. The file is never written by the CLI; the keys are the same as the earlier CLI's:
+Results go to standard output, errors to standard error (with the server's explanation, when there is one). Exit codes: 0 success, 1 error, 2 usage.
+
+### Configuration
+
+Configuration comes from the defaults, then `mtls-id.yaml` (in the working directory, or `-c file`), then the flags. The file is never written by the CLI; the keys are the same as the earlier CLI's, and all are optional:
 
 ```yaml
 verbose: false
@@ -248,8 +308,6 @@ identity_broker: "identity.plus"
 trust_store:                      # extra CAs for the broker's servers; missing files are skipped
   - "./service-id/identity-plus-root-ca.cer"
 ```
-
-Results go to standard output, errors to standard error (with the server's explanation, when there is one). Exit codes: 0 success, 1 error, 2 usage.
 
 ### The daemon
 
@@ -261,13 +319,22 @@ selfauthority -f /var/lib/gw/identity/api.example.com -d gateway daemon \
     -on-service-rotation "nginx -s reload"
 ```
 
+Options:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `-every duration` | time between rotation checks; Identity Plus decides when a renewal is due | `1h` |
+| `-service` | also rotate the service ID, and refresh the trust chain at start | off |
+| `-on-agent-rotation cmd` | run `cmd` after the agent ID is rotated | |
+| `-on-service-rotation cmd` | run `cmd` after the service ID is rotated | |
+
 It checks at start, then every `-every`. With `-service`, it also rotates the service ID and refreshes the trust chain at start. Commands run with `sh -c`, with `SELFAUTHORITY_EVENT`, `SELFAUTHORITY_NAME`, `SELFAUTHORITY_SERIAL` and `SELFAUTHORITY_ID_DIRECTORY` in their environment, and a 5 minute limit; a failing command is logged and never stops the rotations. It stops on SIGTERM or Ctrl+C.
 
 A systemd unit:
 
 ```ini
 [Unit]
-Description=identity + ID rotation for api.example.com
+Description=Identity Plus ID rotation for api.example.com
 After=network-online.target
 Wants=network-online.target
 
@@ -286,7 +353,7 @@ WantedBy=multi-user.target
 go test ./...            # add -race to check for data races
 ```
 
-The tests run against a fake identity + broker in the test process (its own CA, real TLS, the v2 endpoints), so they need no network.
+The tests run against a fake Identity Plus broker in the test process (its own CA, real TLS, the v2 endpoints), so they need no network.
 
 Against a live broker, the journey runs the library step by step, as libj's journey does:
 
@@ -295,7 +362,7 @@ go run ./internal/journey -dir <identity dir> -broker identity.plus [-token <tok
 go run ./internal/journey -dir <service identity dir> -name <service agent> -validate 0x<client serial>
 ```
 
-Without `-token`, and with an empty wallet, it enrolls interactively. `-validate` runs the service side: trust chain, service ID, validation and caching, binding a fake local account, serialization, an intent; it needs a service agent, and renews the service ID in `<dir>/service-id`. `-debug` logs every call to identity + (method and URL), which shows which validations were answered from the cache. `go run ./internal/journey -h` lists every option.
+Without `-token`, and with an empty wallet, it enrolls interactively. `-validate` runs the service side: trust chain, service ID, validation and caching, binding a fake local account, serialization, an intent; it needs a service agent, and renews the service ID in `<dir>/service-id`. `-debug` logs every call to Identity Plus (method and URL), which shows which validations were answered from the cache. `go run ./internal/journey -h` lists every option.
 
 ## License
 

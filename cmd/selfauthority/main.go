@@ -2,12 +2,12 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
 
-// Command selfauthority is the identity + command line interface: enroll this machine as an
+// Command selfauthority is the Identity Plus command line interface: enroll this machine as an
 // agent (with a token or interactively), renew its ID, manage the service ID and the trust
 // chain, manage the other agents, and run as a daemon that keeps the IDs rotated.
 //
@@ -95,7 +95,7 @@ func run(args []string) int {
 	c.Trust_store = append(c.Trust_store, trust...)
 
 	if c.Verbose {
-		slog.SetLogLoggerLevel(slog.LevelDebug) // every call to identity +: method and URL only
+		slog.SetLogLoggerLevel(slog.LevelDebug) // every call to Identity Plus: method and URL only
 	}
 
 	rest := flags.Args()
@@ -119,7 +119,7 @@ func (app *cli) dispatch(ctx context.Context, command string, args []string) int
 		print_help()
 		return exit_ok
 	case "version":
-		fmt.Printf("selfauthority %s (identity + REST API %s), Copyright (c) Identity Plus, Inc. -> https://identity.plus\n", selfauthority.Version, selfauthority.Api_version)
+		fmt.Printf("selfauthority %s (Identity Plus REST API %s), Copyright (c) Identity Plus, Inc. -> https://identity.plus\n", selfauthority.Version, selfauthority.Api_version)
 		return exit_ok
 	}
 
@@ -468,7 +468,7 @@ func (app *cli) print_config(command string) {
 
 func print_help() {
 	fmt.Print(`
-identity + command line interface, version ` + selfauthority.Version + ` (REST API ` + selfauthority.Api_version + `)
+Identity Plus command line interface, version ` + selfauthority.Version + ` (REST API ` + selfauthority.Api_version + `)
 Copyright: Identity Plus, Inc. (https://identity.plus), BSD-3-Clause-Clear license
 
 usage: selfauthority [flags] command [arguments]
@@ -479,7 +479,7 @@ flags (they override mtls-id.yaml):
   -d name          agent (device) name [host name]
   -s broker        identity broker [identity.plus]
   -t file          additional trusted CA for the broker's servers, PEM; repeatable [system trust store]
-  -v               verbose: configuration, and every call to identity + (method and URL only)
+  -v               verbose: configuration, and every call to Identity Plus (method and URL only)
   -dark            draw QR codes for a dark terminal background
   -h               this message
 
@@ -500,7 +500,7 @@ enrollment:
 
 agent ID:
   renew                        renew the agent ID now
-  update                       renew the agent ID if identity + considers it due
+  update                       renew the agent ID if Identity Plus considers it due
 
 service ID:
   service-identity issue|renew|update [domain]
@@ -522,14 +522,14 @@ other agents:
   revoke | lock | clear name   revoke, lock or clear another agent
 
 information and raw calls:
-  connection-type              how identity + sees this connection
-  ui-details service-domain    what identity + shows about a service
+  connection-type              how Identity Plus sees this connection
+  ui-details service-domain    what Identity Plus shows about a service
   get url                      GET with the agent ID as client certificate
   post url body                POST with the agent ID as client certificate
 
 daemon:
   daemon [options]             keep the IDs rotated until stopped (SIGTERM or Ctrl+C)
-    -every duration            time between rotation checks [1h]; identity + decides when a renewal is due
+    -every duration            time between rotation checks [1h]; Identity Plus decides when a renewal is due
     -service                   also rotate the service ID, and refresh the trust chain at start
     -on-agent-rotation cmd     run cmd (with sh -c) after the agent ID is rotated
     -on-service-rotation cmd   run cmd (with sh -c) after the service ID is rotated

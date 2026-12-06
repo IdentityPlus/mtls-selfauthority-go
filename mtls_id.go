@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// MTLS_ID is an ID issued by identity +: an X.509 certificate with its private key, as a
+// MTLS_ID is an ID issued by Identity Plus: an X.509 certificate with its private key, as a
 // password-protected PKCS#12 bundle, plus the certificate chain and private key PEM
 // encoded. Used both for agent IDs and for service IDs; kept in an MTLS_ID_Wallet.
 //
@@ -75,7 +75,7 @@ func (id *MTLS_ID) X509_certificate() (*x509.Certificate, error) {
 	return cert.Leaf, nil
 }
 
-// Serial_number returns the serial number of the certificate, as identity + refers to it.
+// Serial_number returns the serial number of the certificate, as Identity Plus refers to it.
 func (id *MTLS_ID) Serial_number() (*big.Int, error) {
 	cert, err := id.X509_certificate()
 	if err != nil {

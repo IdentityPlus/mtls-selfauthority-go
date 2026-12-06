@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -23,7 +23,7 @@ import (
 // Values must be dropped once their TTL has passed. All methods must be safe for use by several
 // goroutines; Consume and Put_if_absent must be atomic.
 //
-// One store per service. identity + answers profile requests in the context of the service
+// One store per service. Identity Plus answers profile requests in the context of the service
 // asking: the local account, organization and roles in a profile are those of that service.
 // A store shared by several services (one Redis behind a gateway, for example) must therefore
 // keep each service's keys apart, by prefixing every key with the service (for example its
@@ -54,7 +54,7 @@ type Perimeter_KV_Store interface {
 // Cache_Windows are the times that govern how a Perimeter serves cached profiles. A zero field
 // takes the default.
 type Cache_Windows struct {
-	// Risk_window: how long a cached profile is served without asking identity + again; the
+	// Risk_window: how long a cached profile is served without asking Identity Plus again; the
 	// longest a revocation can go unnoticed for a non-privileged identity. Default 5 minutes.
 	Risk_window time.Duration
 

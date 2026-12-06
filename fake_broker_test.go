@@ -2,12 +2,12 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
 
-// Test infrastructure, shared by every test in the package: a fake identity + broker (its own
+// Test infrastructure, shared by every test in the package: a fake Identity Plus broker (its own
 // CA, a TLS server for selfauthority.broker.test, and the v2 endpoints the library calls),
 // fixtures, and helpers. Only the *_test.go files use it; it is never part of a build.
 package selfauthority
@@ -37,7 +37,7 @@ import (
 
 // ------------------------------------------------------------------ fixtures
 
-// test_id returns an issued ID with a real self-signed certificate and key, as identity +
+// test_id returns an issued ID with a real self-signed certificate and key, as Identity Plus
 // would deliver it (the p12 content is not parsed by the Go library, so any bytes do).
 func test_id(t *testing.T, name string, serial int64) *MTLS_ID {
 	t.Helper()
@@ -71,7 +71,7 @@ func test_id(t *testing.T, name string, serial int64) *MTLS_ID {
 }
 
 // ------------------------------------------------------------------ the fake broker
-// test_broker plays identity + on selfauthority.broker.test: its own CA, a server certificate,
+// test_broker plays Identity Plus on selfauthority.broker.test: its own CA, a server certificate,
 // and the v2 agent endpoints, issuing real client certificates signed by its CA.
 type test_broker struct {
 	t          *testing.T

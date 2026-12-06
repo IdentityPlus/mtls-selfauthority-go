@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -46,7 +46,7 @@ const (
 //   - hot (younger than the risk window, or final, and not invalidated): from the store;
 //   - warm (privileged and younger than the async window): from the store, and refreshed in the
 //     background, once across the workers sharing the store;
-//   - otherwise: fetched from identity +. If the broker is unavailable (no response or 5xx), a
+//   - otherwise: fetched from Identity Plus. If the broker is unavailable (no response or 5xx), a
 //     privileged profile that is still stored and not invalidated is served instead.
 //
 // Any other failure is an error: the caller must refuse the client (fail closed).
@@ -152,17 +152,17 @@ func (p *Perimeter) Unbind(ctx context.Context, local_id string) (*Identity_Prof
 
 // ------------------------------------------------------------------ intents
 
-// Intent_Type is what identity + should do for the user in an intent.
+// Intent_Type is what Identity Plus should do for the user in an intent.
 type Intent_Type string
 
 const (
-	// Intent_validate: validate the certificate and return; for a certificate identity +
+	// Intent_validate: validate the certificate and return; for a certificate Identity Plus
 	// reported as needing validation (PB_0003).
 	Intent_validate Intent_Type = "validate"
 	// Intent_discover: check whether the device has a certificate, typically because the service
 	// cannot read it itself. Nothing is done if there is none.
 	Intent_discover Intent_Type = "discover"
-	// Intent_enroll: have this device certified, connecting it or signing up for identity + if
+	// Intent_enroll: have this device certified, connecting it or signing up for Identity Plus if
 	// necessary, under the brand of the service.
 	Intent_enroll Intent_Type = "enroll"
 	// Intent_bind: as enroll, and bind the local user to it.
@@ -175,18 +175,18 @@ const (
 	Intent_contract Intent_Type = "contract"
 )
 
-// Intent_response_parameter is the query parameter that carries the intent value when identity +
+// Intent_response_parameter is the query parameter that carries the intent value when Identity Plus
 // redirects the user back to the service.
 const Intent_response_parameter = "identity-plus-intent"
 
-// Intent_Reference is an intent created at identity +.
+// Intent_Reference is an intent created at Identity Plus.
 type Intent_Reference struct {
 	Outcome   Outcome `json:"outcome,omitempty"`
 	Value     string  `json:"value"`
 	Subdomain string  `json:"subdomain,omitempty"`
 }
 
-// Redirect_url returns the URL to send the user to, for identity + to handle the intent.
+// Redirect_url returns the URL to send the user to, for Identity Plus to handle the intent.
 func (i *Intent_Reference) Redirect_url(broker string) string {
 	subdomain := i.Subdomain
 	if subdomain == "" {
@@ -197,7 +197,7 @@ func (i *Intent_Reference) Redirect_url(broker string) string {
 
 // Create_intent starts an intent, for setups where the service cannot see the client
 // certificate itself (for example behind a proxy without mutual TLS). Redirect the user to the
-// returned URL; identity + identifies them (asking them to enroll the device if the service
+// returned URL; Identity Plus identifies them (asking them to enroll the device if the service
 // requires it) and redirects back to the URL configured for the service, with the intent value
 // in the Intent_response_parameter query parameter. Then call Consume_intent.
 //
@@ -205,10 +205,10 @@ func (i *Intent_Reference) Redirect_url(broker string) string {
 // prevents login CSRF, where an attacker's intent is fed to a victim's session. Use the web
 // session ID, and make sure that the session exists before the redirect, that its ID does not
 // change until the intent is consumed, and that its cookie is not SameSite=Strict (the browser
-// would not send it on the way back from identity +). Intents expire after ten minutes.
+// would not send it on the way back from Identity Plus). Intents expire after ten minutes.
 //
 // strict_mtls: the service reaches the user's session through the client certificate itself,
-// so identity + does not need to return an intent reference.
+// so Identity Plus does not need to return an intent reference.
 func (p *Perimeter) Create_intent(ctx context.Context, session_id string, intent_type Intent_Type, strict_mtls bool) (string, error) {
 	if strings.TrimSpace(session_id) == "" {
 		return "", errors.New("intents must be bound to a session")
@@ -239,10 +239,10 @@ func (p *Perimeter) Create_intent(ctx context.Context, session_id string, intent
 	return intent.Redirect_url(p.selfauthority.Broker()), nil
 }
 
-// Consume_intent completes an intent when the user comes back from identity +, with the value
+// Consume_intent completes an intent when the user comes back from Identity Plus, with the value
 // of the Intent_response_parameter query parameter. The intent can be consumed once, only by the
 // session that created it, and only before it expires; then the identity it established is
-// fetched from identity +, and cached under its certificate's serial number, never under the
+// fetched from Identity Plus, and cached under its certificate's serial number, never under the
 // intent. An expired, used or foreign intent is a Selfauthority_Error with status 404.
 func (p *Perimeter) Consume_intent(ctx context.Context, session_id string, intent_value string) (*Identity_Profile, error) {
 	if strings.TrimSpace(session_id) == "" {
@@ -326,7 +326,7 @@ func (p *Perimeter) read_time(ctx context.Context, key string) (int64, error) {
 
 // cache stores a profile if it is cachable (OK and problem outcomes): privileged and final
 // profiles until retention, the others for the risk window. received_at is when the fetch
-// started, so a profile is never newer than what identity + knew when it was asked.
+// started, so a profile is never newer than what Identity Plus knew when it was asked.
 func (p *Perimeter) cache(ctx context.Context, reference string, profile *Identity_Profile, received_at int64) {
 	if !profile.Is_cachable() {
 		return
@@ -376,7 +376,7 @@ func (p *Perimeter) refresh_in_background(reference string) {
 	}()
 }
 
-// fetch_profile asks identity + for a profile, by certificate serial number or intent value.
+// fetch_profile asks Identity Plus for a profile, by certificate serial number or intent value.
 func (p *Perimeter) fetch_profile(ctx context.Context, serial_or_intent string) (*Identity_Profile, error) {
 	response, err := p.selfauthority.Mtls_http_call(ctx, http.MethodGet, p.Endpoint()+"/perimeter/identity/"+segment(serial_or_intent)+"/profile", nil, nil)
 	if err != nil {

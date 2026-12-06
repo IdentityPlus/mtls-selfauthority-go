@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -32,7 +32,7 @@ import (
 //
 //	with an email address:          session.Status is Status_awaiting_proof_of_email
 //	    session, _ = agent.Verify_email(ctx, session.Id, code_from_the_email)
-//	    if session.Status == Status_new_selfauthority {   // no identity + account for this address yet
+//	    if session.Status == Status_new_selfauthority {   // no Identity Plus account for this address yet
 //	        session, _ = agent.Sign_up(ctx, session.Id, name, true)
 //	    }
 //	without one:                     the person scans the QR code with a device that has an ID
@@ -43,7 +43,7 @@ import (
 //
 // The token enrolls the agent into the person's own (personal) selfauthority.
 
-// Session_Status is the state of an interactive session, as identity + reports it.
+// Session_Status is the state of an interactive session, as Identity Plus reports it.
 type Session_Status string
 
 const (
@@ -56,7 +56,7 @@ const (
 	Status_new_selfauthority       Session_Status = "new_selfauthority" // email verified, no account yet: sign up
 )
 
-// Simple_Challenge is the proof of work identity + asks for before acting on a session: a
+// Simple_Challenge is the proof of work Identity Plus asks for before acting on a session: a
 // number of up to Length digits that, followed by Salt, has the SHA-256 hash Challenge.
 type Simple_Challenge struct {
 	Challenge string `json:"challenge"`
@@ -64,7 +64,7 @@ type Simple_Challenge struct {
 	Salt      string `json:"salt"`
 }
 
-// Insecure_Session is an interactive session, as identity + returns it at each step.
+// Insecure_Session is an interactive session, as Identity Plus returns it at each step.
 // "Insecure" because it runs without a client certificate.
 type Insecure_Session struct {
 	Id                    string            `json:"id"`
@@ -91,7 +91,7 @@ func (s *Selfauthority) Resume_session(ctx context.Context, session_id string) (
 }
 
 // Authorize_session solves the session's proof of work and submits it. With an email
-// address, identity + sends a verification code there (Status_awaiting_proof_of_email; the
+// address, Identity Plus sends a verification code there (Status_awaiting_proof_of_email; the
 // first characters are in Code_hint): continue with Verify_email. Without one
 // (Status_proof_of_work), the person authorizes by opening the authorization URL with a
 // device that has an ID: continue with Wait_for_authorization.
@@ -115,8 +115,8 @@ func (s *Selfauthority) Authorize_session(ctx context.Context, session *Insecure
 	return s.session_call(ctx, http.MethodPost, "/session/"+segment(session.Id)+"/authorize-with-email", body, "Unable to authorize the session")
 }
 
-// Verify_email submits the code identity + sent by email. The result is Status_authenticated
-// if the address belongs to an identity + account, Status_new_selfauthority if it does not
+// Verify_email submits the code Identity Plus sent by email. The result is Status_authenticated
+// if the address belongs to an Identity Plus account, Status_new_selfauthority if it does not
 // (continue with Sign_up).
 func (s *Selfauthority) Verify_email(ctx context.Context, session_id string, code string) (*Insecure_Session, error) {
 	body, err := json.Marshal(challenge_answer{Result: strings.TrimSpace(code)})
@@ -126,7 +126,7 @@ func (s *Selfauthority) Verify_email(ctx context.Context, session_id string, cod
 	return s.session_call(ctx, http.MethodPost, "/session/"+segment(session_id)+"/verify-email", body, "Email verification failed")
 }
 
-// Sign_up creates an identity + account (a personal selfauthority) for the verified email
+// Sign_up creates an Identity Plus account (a personal selfauthority) for the verified email
 // address, under the given name. The person must have accepted the terms of service.
 func (s *Selfauthority) Sign_up(ctx context.Context, session_id string, name string, tos_accepted bool) (*Insecure_Session, error) {
 	if !tos_accepted {
@@ -140,7 +140,7 @@ func (s *Selfauthority) Sign_up(ctx context.Context, session_id string, name str
 }
 
 // Wait_for_authorization waits until the person authorizes the session (Status_authenticated),
-// polling identity + (each call waits up to 10 seconds on the server). It waits until ctx is
+// polling Identity Plus (each call waits up to 10 seconds on the server). It waits until ctx is
 // done: give it a deadline. Calls that get no response are retried.
 func (s *Selfauthority) Wait_for_authorization(ctx context.Context, session_id string) (*Insecure_Session, error) {
 	target := s.Endpoint() + "/session/" + segment(session_id) + "/wait-for-authorization?timeout=10"
@@ -240,7 +240,7 @@ func Solve_challenge(ctx context.Context, challenge *Simple_Challenge) (string, 
 
 // ------------------------------------------------------------------ QR code
 
-// Qr_matrix returns the authorization QR code as rows of modules, true for dark. identity +
+// Qr_matrix returns the authorization QR code as rows of modules, true for dark. Identity Plus
 // sends it as rows of 0 and 1, separated by ";".
 func (session *Insecure_Session) Qr_matrix() [][]bool {
 	var matrix [][]bool

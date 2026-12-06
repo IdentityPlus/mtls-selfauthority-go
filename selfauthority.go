@@ -2,12 +2,12 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
 
-// Package selfauthority is the Go client for the identity + REST API v2.
+// Package selfauthority is the Go client for the Identity Plus REST API v2.
 //
 // This is version 3 of the Go client: it supersedes github.com/IdentityPlus/mtls-self-authority
 // (versions 1 and 2, which use the REST API v1).
@@ -35,6 +35,6 @@ const Default_broker = "identity.plus"
 // Version is the version of this library (and of the selfauthority CLI built from it).
 const Version = "3.0.0"
 
-// Api_version is the identity + REST API version this library connects to.
+// Api_version is the Identity Plus REST API version this library connects to.
 // The endpoints are https://selfauthority.<broker>/api/rest/v2 and https://perimeter.<broker>/api/rest/v2.
 const Api_version = "v2"

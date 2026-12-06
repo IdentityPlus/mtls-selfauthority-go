@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -17,7 +17,7 @@ import (
 	"strings"
 )
 
-// Outcome is the result code identity + attaches to a profile or an intent, by name, for
+// Outcome is the result code Identity Plus attaches to a profile or an intent, by name, for
 // example "OK_0001_Subject_anonymous_certificate_valid". The first seven characters are the
 // short code ("OK_0001"); the prefix says what kind of result it is:
 //   - OK_: the call succeeded;
@@ -86,7 +86,7 @@ func (o Outcome) Is_problem() bool { return strings.HasPrefix(string(o), "PB_") 
 func (o Outcome) Is_error() bool { return strings.HasPrefix(string(o), "ER_") }
 
 // Identity_Profile is the identity behind a client certificate, as one service sees it:
-// identity + answers in the context of the service asking, so the local account, the
+// Identity Plus answers in the context of the service asking, so the local account, the
 // organization and the roles are those of that service. Never share profiles between services.
 //
 // Contains a secret (User_secret): String, GoString and LogValue redact it. A cached profile

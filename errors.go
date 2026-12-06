@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -14,7 +14,7 @@ import (
 	"fmt"
 )
 
-// Selfauthority_Error is a failed call to identity +: a transport error, where no response
+// Selfauthority_Error is a failed call to Identity Plus: a transport error, where no response
 // was received (status 0), an error status, an unreadable response, or an error reported
 // in the response body.
 //

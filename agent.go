@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Identity Plus, Inc.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  *
- * Part of the identity + selfauthority client library for Go. Use of this source code is
+ * Part of the Identity Plus selfauthority client library for Go. Use of this source code is
  * governed by the Clear BSD License, found in the LICENSE file at the root of this repository.
  * The license grants no patent rights.
  */
@@ -22,7 +22,7 @@ import (
 	"sync/atomic"
 )
 
-// Selfauthority is an agent: a worker that holds an ID issued by identity + and acts with it.
+// Selfauthority is an agent: a worker that holds an ID issued by Identity Plus and acts with it.
 // It covers the identity lifecycle, against the selfauthority host (selfauthority.<broker>):
 // enrolling, renewing and updating the agent ID, assisting other agents to enroll, and
 // managing the agents of the same selfauthority.
@@ -33,14 +33,14 @@ import (
 //	http_client := agent.Mtls_http_client()   // presents the agent ID, follows rotations
 //
 // The agent ID lives in an MTLS_ID_Wallet. A new ID is always saved to the wallet before it
-// is used, because identity + revokes the previous certificate once the new one is used.
+// is used, because Identity Plus revokes the previous certificate once the new one is used.
 // Mtls_http_client and Mtls_tls_config make the agent ID available to any other mTLS
 // connection, and present the new ID after each rotation without being rebuilt.
 //
 // Access control (validating the clients of a service) is in Perimeter, which acts through an
 // agent. The library never revokes its own agent ID: cleaning up agents is the orchestrator's job.
 //
-// Errors from calls to identity + are (or wrap) *Selfauthority_Error; local failures (the
+// Errors from calls to Identity Plus are (or wrap) *Selfauthority_Error; local failures (the
 // wallet, the trust store) are plain errors. A Selfauthority is safe for use by several
 // goroutines.
 type Selfauthority struct {
@@ -161,12 +161,12 @@ func (s *Selfauthority) Enroll(ctx context.Context, autoprovisioning_token strin
 }
 
 // Renew renews the agent ID now, whether it is due or not. The new ID is saved to the wallet,
-// then used. Returns nil and no error if identity + did not issue one.
+// then used. Returns nil and no error if Identity Plus did not issue one.
 func (s *Selfauthority) Renew(ctx context.Context) (*MTLS_ID, error) {
 	return s.rotate_agent_id(ctx, "renew")
 }
 
-// Update renews the agent ID only if identity + considers it due. The new ID is saved to the
+// Update renews the agent ID only if Identity Plus considers it due. The new ID is saved to the
 // wallet, then used. Returns nil and no error if no renewal was needed.
 func (s *Selfauthority) Update(ctx context.Context) (*MTLS_ID, error) {
 	return s.rotate_agent_id(ctx, "update")
@@ -174,11 +174,11 @@ func (s *Selfauthority) Update(ctx context.Context) (*MTLS_ID, error) {
 
 // Assist_enroll creates a single-use autoprovisioning token another agent can enroll with, for
 // the service service_domain: this agent's own service or one it has administrative rights on.
-// The domain must be named: identity + does not accept "this" here.
+// The domain must be named: Identity Plus does not accept "this" here.
 func (s *Selfauthority) Assist_enroll(ctx context.Context, service_domain string) (string, error) {
 	service_domain = strings.TrimSpace(service_domain)
 	if service_domain == "" || service_domain == "this" {
-		return "", errors.New("the service domain must be named: identity + does not accept \"this\" for assisted enrollment")
+		return "", errors.New("the service domain must be named: Identity Plus does not accept \"this\" for assisted enrollment")
 	}
 
 	response, err := s.Mtls_http_call(ctx, http.MethodPost, s.Endpoint()+"/service/"+segment(service_domain)+"/assist", nil, nil)
@@ -201,7 +201,7 @@ func (s *Selfauthority) Assist_enroll(ctx context.Context, service_domain string
 
 // ------------------------------------------------------------------ calls returning the raw body, as in the CLI
 
-// Connection_type asks identity + how it sees this connection: with the agent ID if there is
+// Connection_type asks Identity Plus how it sees this connection: with the agent ID if there is
 // one, falling back to a connection without a client certificate if that call gets no answer.
 func (s *Selfauthority) Connection_type(ctx context.Context) (string, error) {
 	target := s.Endpoint() + "/session/connection-type"
@@ -221,7 +221,7 @@ func (s *Selfauthority) Connection_type(ctx context.Context) (string, error) {
 	return raw_body(response, "Unable to get the connection type")
 }
 
-// Service_ui_details returns what identity + shows about a service on its pages (name, handle,
+// Service_ui_details returns what Identity Plus shows about a service on its pages (name, handle,
 // URL), as the response body. Needs no ID.
 func (s *Selfauthority) Service_ui_details(ctx context.Context, domain string) (string, error) {
 	response, err := send(ctx, s.insecure_http, http.MethodGet, s.Endpoint()+"/service/"+segment(domain)+"/ui-details", nil, nil)
@@ -288,7 +288,7 @@ func (s *Selfauthority) Broker() string {
 
 // ------------------------------------------------------------------ internals
 
-// rotate_agent_id asks identity + for a new agent ID ("renew" or "update") and, if one is
+// rotate_agent_id asks Identity Plus for a new agent ID ("renew" or "update") and, if one is
 // issued, saves and uses it, then notifies the listeners.
 func (s *Selfauthority) rotate_agent_id(ctx context.Context, verb string) (*MTLS_ID, error) {
 	id, err := s.request_agent_id(ctx, verb)
@@ -365,7 +365,7 @@ func (s *Selfauthority) enroll(ctx context.Context, autoprovisioning_token strin
 	return id, nil
 }
 
-// activate_agent saves the new agent ID, then uses it. Save first: identity + revokes the
+// activate_agent saves the new agent ID, then uses it. Save first: Identity Plus revokes the
 // previous certificate once the new one is used. If the save fails, the previous ID stays in use.
 func (s *Selfauthority) activate_agent(id *MTLS_ID) error {
 	if _, err := id.Tls_certificate(); err != nil { // never save an ID that cannot be presented
