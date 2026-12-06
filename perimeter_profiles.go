@@ -69,7 +69,7 @@ func (p *Perimeter) Identity_profile(ctx context.Context, serial_number *big.Int
 		return backup.Profile, nil
 	}
 
-	fresh, err := p.fetch_profile(ctx, reference)
+	fresh, err := p.fetch_profile(ctx, reference, false)
 	if err != nil {
 		if Is_outage(err) && usable && backup != nil && backup.Is_outage_fallback(cutoff) {
 			slog.Warn("Broker unavailable, serving the cached profile", "broker", p.selfauthority.Broker(), "certificate", reference, "error", err)
@@ -89,6 +89,76 @@ func (p *Perimeter) Identity_profile_of(ctx context.Context, certificate *x509.C
 		return nil, errors.New("no client certificate")
 	}
 	return p.Identity_profile(ctx, certificate.SerialNumber)
+}
+
+// Fresh_identity_profile asks Identity Plus for the profile now, whatever the store holds, and
+// caches the answer as Identity_profile would. For an explicit check (an administrator's
+// "validate now", or measuring the round trip), not for serving requests: it never falls back
+// to the cache, so an outage is an error.
+func (p *Perimeter) Fresh_identity_profile(ctx context.Context, serial_number *big.Int) (*Identity_Profile, error) {
+	if serial_number == nil || serial_number.Sign() < 0 {
+		return nil, errors.New("invalid certificate serial number")
+	}
+
+	now := p.now().UnixMilli()
+	reference := serial_number.String()
+
+	fresh, err := p.fetch_profile(ctx, reference, false)
+	if err != nil {
+		return nil, err
+	}
+
+	p.cache(ctx, reference, fresh, now)
+	return fresh, nil
+}
+
+// Fresh_identity_profile_of is Fresh_identity_profile for a client certificate.
+func (p *Perimeter) Fresh_identity_profile_of(ctx context.Context, certificate *x509.Certificate) (*Identity_Profile, error) {
+	if certificate == nil {
+		return nil, errors.New("no client certificate")
+	}
+	return p.Fresh_identity_profile(ctx, certificate.SerialNumber)
+}
+
+// ------------------------------------------------------------------ fetch statistics
+
+// Fetch_Event describes one call the Perimeter made to Identity Plus for a profile: a
+// validation that was not answered from the store, a background refresh, or a consumed intent.
+// Answers from the store are not calls and are never reported.
+type Fetch_Event struct {
+	Duration   time.Duration // the round trip, including reading the answer
+	Background bool          // a background refresh (warm window): no request waited for it
+	Err        error         // nil if Identity Plus answered with a profile
+}
+
+// On_fetch adds a listener, told about every call to Identity Plus for a profile; for
+// statistics, such as the latency of validations. Listeners run on the goroutine that made the
+// call, after it returns, so they must be quick; a listener that panics is logged and ignored.
+func (p *Perimeter) On_fetch(listener func(Fetch_Event)) {
+	if listener == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.fetch_listeners = append(p.fetch_listeners, listener)
+}
+
+// notify_fetch tells the fetch listeners about a call.
+func (p *Perimeter) notify_fetch(event Fetch_Event) {
+	p.mu.Lock()
+	listeners := p.fetch_listeners
+	p.mu.Unlock()
+
+	for _, listener := range listeners {
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					slog.Error("Fetch listener panicked", "panic", r)
+				}
+			}()
+			listener(event)
+		}()
+	}
 }
 
 // Invalidate makes the cached profile of one certificate stale: it is fetched again on its next
@@ -260,7 +330,7 @@ func (p *Perimeter) Consume_intent(ctx context.Context, session_id string, inten
 	}
 
 	started := p.now().UnixMilli()
-	profile, err := p.fetch_profile(ctx, intent.Value) // never through the cache: never cached under the intent
+	profile, err := p.fetch_profile(ctx, intent.Value, false) // never through the cache: never cached under the intent
 	if err != nil {
 		return nil, err
 	}
@@ -367,7 +437,7 @@ func (p *Perimeter) refresh_in_background(reference string) {
 		}()
 
 		started := p.now().UnixMilli()
-		profile, err := p.fetch_profile(ctx, reference)
+		profile, err := p.fetch_profile(ctx, reference, true)
 		if err != nil {
 			slog.Warn("Background profile refresh failed", "certificate", reference, "error", err)
 			return
@@ -376,8 +446,19 @@ func (p *Perimeter) refresh_in_background(reference string) {
 	}()
 }
 
-// fetch_profile asks Identity Plus for a profile, by certificate serial number or intent value.
-func (p *Perimeter) fetch_profile(ctx context.Context, serial_or_intent string) (*Identity_Profile, error) {
+// fetch_profile asks Identity Plus for a profile, by certificate serial number or intent value,
+// and tells the fetch listeners.
+func (p *Perimeter) fetch_profile(ctx context.Context, serial_or_intent string, background bool) (*Identity_Profile, error) {
+	started := time.Now()
+
+	profile, err := p.request_profile(ctx, serial_or_intent)
+
+	p.notify_fetch(Fetch_Event{Duration: time.Since(started), Background: background, Err: err})
+	return profile, err
+}
+
+// request_profile makes the profile call.
+func (p *Perimeter) request_profile(ctx context.Context, serial_or_intent string) (*Identity_Profile, error) {
 	response, err := p.selfauthority.Mtls_http_call(ctx, http.MethodGet, p.Endpoint()+"/perimeter/identity/"+segment(serial_or_intent)+"/profile", nil, nil)
 	if err != nil {
 		return nil, err

@@ -44,8 +44,9 @@ type Perimeter struct {
 	windows        Cache_Windows
 	now            func() time.Time // the clock; replaced in tests
 
-	mu               sync.Mutex // guards service_rotation
+	mu               sync.Mutex // guards service_rotation and fetch_listeners
 	service_rotation *rotation_task
+	fetch_listeners  []func(Fetch_Event)
 }
 
 // New_perimeter returns the perimeter of the agent's service.

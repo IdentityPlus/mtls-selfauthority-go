@@ -139,6 +139,18 @@ Any other failure is an error: refuse the client. `ER_` outcomes are returned as
 
 The windows are configurable: `selfauthority.Cache_Windows{Risk_window: time.Minute}`; zero fields take the defaults.
 
+`Fresh_identity_profile(ctx, serial)` (and `Fresh_identity_profile_of(ctx, certificate)`) asks Identity Plus now, whatever the cache holds, and caches the answer. It is meant for explicit checks, such as an administrator's "validate now" or measuring the round trip, not for serving requests: it never falls back to the cache, so an outage is an error.
+
+For statistics, `On_fetch` reports every call the Perimeter makes to Identity Plus for a profile, with its duration, whether it was a background refresh, and its error. Answers from the cache are not calls and are never reported:
+
+```go
+perimeter.On_fetch(func(e selfauthority.Fetch_Event) {
+	if !e.Background {
+		latency.Observe(e.Duration) // your metrics
+	}
+})
+```
+
 Also on the Perimeter: `Bind` and `Unbind` (local accounts), `Create_intent` and `Consume_intent` (for setups where the service cannot see the client certificate itself; see their documentation for the session requirements), `Get_trust_chain`, and the service ID (`Issue_service_identity`, `Update_service_identity`, `Renew_service_identity`, `Revoke_service_identity`, `Enable_autorotation`, which requires the agent's).
 
 ### Errors

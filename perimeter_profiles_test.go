@@ -433,3 +433,108 @@ func Test_cache_windows_defaults(t *testing.T) {
 		t.Fatalf("defaults: %+v", w)
 	}
 }
+
+func Test_fresh_profile_skips_the_cache_and_caches_the_answer(t *testing.T) {
+	b := new_test_broker(t)
+	f := b.add_perimeter()
+	f.set("1001", plain_profile)
+	p, _, _ := validating_perimeter(t, b)
+	ctx := context.Background()
+
+	p.Identity_profile(ctx, big.NewInt(1001))
+	p.Identity_profile(ctx, big.NewInt(1001))
+	if f.fetched("1001") != 1 {
+		t.Fatalf("hot: one fetch, got %d", f.fetched("1001"))
+	}
+
+	f.set("1001", revoked_profile)
+	profile, err := p.Fresh_identity_profile(ctx, big.NewInt(1001))
+	if err != nil || !profile.Is_terminal() || f.fetched("1001") != 2 {
+		t.Fatalf("fresh: fetched despite the hot entry, got %v, %v, %d fetches", profile, err, f.fetched("1001"))
+	}
+
+	profile, _ = p.Identity_profile(ctx, big.NewInt(1001))
+	if !profile.Is_terminal() || f.fetched("1001") != 2 {
+		t.Fatalf("the fresh answer replaces the cached one, got %v, %d fetches", profile, f.fetched("1001"))
+	}
+
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1001)}
+	if _, err := p.Fresh_identity_profile_of(ctx, cert); err != nil || f.fetched("1001") != 3 {
+		t.Fatalf("fresh by certificate: %v, %d fetches", err, f.fetched("1001"))
+	}
+	if _, err := p.Fresh_identity_profile_of(ctx, nil); err == nil {
+		t.Fatal("no certificate: an error")
+	}
+}
+
+func Test_fresh_profile_never_falls_back_during_an_outage(t *testing.T) {
+	b := new_test_broker(t)
+	f := b.add_perimeter()
+	f.set("1002", privileged_profile)
+	p, _, _ := validating_perimeter(t, b)
+	ctx := context.Background()
+
+	p.Identity_profile(ctx, big.NewInt(1002))
+	f.set_down(true)
+
+	if _, err := p.Fresh_identity_profile(ctx, big.NewInt(1002)); !Is_outage(err) {
+		t.Fatalf("fresh during an outage: an outage error, got %v", err)
+	}
+	if profile, err := p.Identity_profile(ctx, big.NewInt(1002)); err != nil || profile.Local_user_id != "alice" {
+		t.Fatalf("the cached profile is untouched, got %v, %v", profile, err)
+	}
+}
+
+func Test_fetch_listener_sees_calls_not_cache_hits(t *testing.T) {
+	b := new_test_broker(t)
+	f := b.add_perimeter()
+	f.set("1001", plain_profile)
+	f.set("1002", privileged_profile)
+	p, _, clock := validating_perimeter(t, b)
+	ctx := context.Background()
+
+	var mu sync.Mutex
+	var events []Fetch_Event
+	p.On_fetch(func(e Fetch_Event) {
+		mu.Lock()
+		defer mu.Unlock()
+		events = append(events, e)
+	})
+	p.On_fetch(func(Fetch_Event) { panic("a broken listener") }) // logged and ignored
+	p.On_fetch(nil)                                              // ignored
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(events)
+	}
+	last := func() Fetch_Event {
+		mu.Lock()
+		defer mu.Unlock()
+		return events[len(events)-1]
+	}
+
+	p.Identity_profile(ctx, big.NewInt(1001)) // a miss: one call
+	p.Identity_profile(ctx, big.NewInt(1001)) // hot: no call
+	if count() != 1 || last().Background || last().Err != nil || last().Duration <= 0 {
+		t.Fatalf("one synchronous call, got %d events, last %+v", count(), last())
+	}
+
+	p.Fresh_identity_profile(ctx, big.NewInt(1001))
+	if count() != 2 {
+		t.Fatalf("a fresh profile is a call, got %d events", count())
+	}
+
+	p.Identity_profile(ctx, big.NewInt(1002))
+	clock.advance(10 * time.Minute) // warm
+	p.Identity_profile(ctx, big.NewInt(1002))
+	eventually(t, "the background refresh to be reported", func() bool { return count() == 4 })
+	if !last().Background {
+		t.Fatalf("the refresh is reported as background, got %+v", last())
+	}
+
+	f.set_down(true)
+	p.Fresh_identity_profile(ctx, big.NewInt(1001))
+	if count() != 5 || !Is_outage(last().Err) {
+		t.Fatalf("a failed call is reported with its error, got %d events, last %+v", count(), last())
+	}
+}
