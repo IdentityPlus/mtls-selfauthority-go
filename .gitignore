@@ -1,0 +1,17 @@
+# build output outside bin/ (bin/ holds the published binaries, see build-all.sh)
+/selfauthority
+/*.exe
+*.test
+*.out
+
+# local workspace
+go.work
+go.work.sum
+
+# identity material, if a test run writes it into the repo
+*.p12
+*.key
+*.password
+*.cer
+service-id/
+mtls-id.yaml
